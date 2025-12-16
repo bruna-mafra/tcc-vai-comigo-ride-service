@@ -1,0 +1,74 @@
+// prisma/schema.prisma
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+// ===== RIDE ENTITY =====
+model Ride {
+    id              String     @id @default(cuid())
+    driverId        String     @db.Uuid
+    originText      String
+    destinationText String
+    originLat       Float
+    originLng       Float
+    destinationLat  Float
+    destinationLng  Float
+    departureAt     DateTime
+    seatsTotal      Int        @default(4)
+    seatsAvailable  Int
+    status          RideStatus @default(SCHEDULED)
+    description     String?
+    version         Int        @default(0)
+    createdAt       DateTime   @default(now())
+    updatedAt       DateTime   @updatedAt
+
+    // Relations
+    reservations RideReservation[]
+
+    @@index([driverId])
+    @@index([departureAt])
+    @@index([status])
+    @@index([originLat, originLng, destinationLat, destinationLng])
+}
+
+enum RideStatus {
+    SCHEDULED
+    IN_PROGRESS
+    FINISHED
+    CANCELLED
+}
+
+// ===== RIDE RESERVATION ENTITY =====
+model RideReservation {
+    id          String            @id @default(cuid())
+    rideId      String
+    passengerId String            @db.Uuid
+    status      ReservationStatus @default(REQUESTED)
+    pickupLat   Float?
+    pickupLng   Float?
+    pickupText  String?
+    dropoffLat  Float?
+    dropoffLng  Float?
+    dropoffText String?
+    createdAt   DateTime          @default(now())
+    updatedAt   DateTime          @updatedAt
+
+    // Relations
+    ride Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
+
+    @@unique([rideId, passengerId])
+    @@index([passengerId])
+    @@index([status])
+    @@index([rideId])
+}
+
+enum ReservationStatus {
+    REQUESTED
+    CONFIRMED
+    CANCELLED
+}
